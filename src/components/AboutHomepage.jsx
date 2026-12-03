@@ -81,8 +81,10 @@ const AboutHomepage = ({ description, imageUrl, imageAlt }) => {
                     </div>
                 </div>
 
-                <div className="w-full lg:w-[48%] ml-auto">
-                    <p className='secondary-heading leading-[38px] mb-15 md:mb-10'>
+                <div className="w-full lg:w-[100%] mr-auto">
+                    <p
+                    
+                    className='secondary-heading leading-[38px] mb-15 md:mb-10'>
                         {description || FALLBACK_DESC}
                     </p>
                     <Link to="/about">

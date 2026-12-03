@@ -189,7 +189,7 @@ const Navbar = ({ playIntro = false, introReady = true }) => {
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat with us on WhatsApp"
-        className="fixed h-12 w-12 z-99999 right-[1rem] sm:right-[2rem] bottom-[1rem] sm:bottom-[2rem] cursor-pointer pointer-events-auto"
+        className="fixed h-12 w-12 z-[99999] right-[1rem] sm:right-[2rem] bottom-[1rem] sm:bottom-[2rem] cursor-pointer pointer-events-auto drop-shadow-[0_3px_0px_rgba(0,0,0,0.35)]"
       >
         <Whatsapp />
       </a>

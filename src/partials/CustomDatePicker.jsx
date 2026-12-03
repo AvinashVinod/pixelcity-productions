@@ -4,6 +4,9 @@ import ButtonRevealingEffect from "./ButtonRevealingEffect";
 import { client } from "../utils/client";
 import { GiLoveLetter } from "react-icons/gi";
 
+// Returns a Date set to 00:00 local time (so comparisons ignore the time of day)
+const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
 const CustomDatePicker = () => {
   const [currentDate,    setCurrentDate]    = useState(new Date());
   const [selectedDate,   setSelectedDate]   = useState(null);
@@ -37,6 +40,20 @@ const CustomDatePicker = () => {
   const days     = getDaysInMonth(currentDate);
   const weekDays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
+  // ── Date helpers ──
+  const isToday    = (date) => date && date.toDateString() === new Date().toDateString();
+  const isSelected = (date) => selectedDate && date && selectedDate.toDateString() === date.toDateString();
+  const isPast     = (date) => date && startOfDay(date) < startOfDay(new Date());
+
+  // Block navigating to months that are entirely in the past
+  const today          = new Date();
+  const isCurrentMonth =
+    currentDate.getFullYear() === today.getFullYear() &&
+    currentDate.getMonth()    === today.getMonth();
+  const canGoPrev =
+    currentDate.getFullYear() > today.getFullYear() ||
+    (currentDate.getFullYear() === today.getFullYear() && currentDate.getMonth() > today.getMonth());
+
   useEffect(() => {
     if (!calendarRef.current) return;
     gsap.fromTo(calendarRef.current,
@@ -54,6 +71,12 @@ const CustomDatePicker = () => {
   const handleConfirmClick = () => {
     if (!selectedDate) {
       setError("Please select a date first.");
+      return;
+    }
+    // Guards against a page left open past midnight
+    if (isPast(selectedDate)) {
+      setSelectedDate(null);
+      setError("That date has passed. Please pick another date.");
       return;
     }
     setError(null);
@@ -76,20 +99,23 @@ const CustomDatePicker = () => {
       .to(daysGridRef.current, { opacity: 1, y: 0, duration: 0.3, ease: "back.out(0.3)" }, "-=0.1");
   };
 
-  const prevMonth = () => animateMonthChange(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+  const prevMonth = () => {
+    if (!canGoPrev) return;
+    animateMonthChange(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+  };
   const nextMonth = () => animateMonthChange(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
 
-  const isToday    = (date) => date && date.toDateString() === new Date().toDateString();
-  const isSelected = (date) => selectedDate && date && selectedDate.toDateString() === date.toDateString();
-
   const handleDateSelect = (date) => {
-    if (!date) return;
+    if (!date || isPast(date)) return;
+    setError(null);
     const el = document.querySelector(`[data-date="${date.getTime()}"]`);
     if (el) {
       gsap.to(el, {
         scale: 0.85, duration: 0.1, yoyo: true, repeat: 1, ease: "power2.inOut",
         onComplete: () => { setSelectedDate(date); gsap.to(el, { scale: 1, duration: 0.1 }); }
       });
+    } else {
+      setSelectedDate(date);
     }
   };
 
@@ -116,6 +142,10 @@ const CustomDatePicker = () => {
       setError("Please fill in all fields.");
       return;
     }
+    if (!selectedDate || isPast(selectedDate)) {
+      setError("The selected date has passed. Please go back and pick another date.");
+      return;
+    }
     setError(null);
     setSubmitting(true);
 
@@ -138,6 +168,21 @@ const CustomDatePicker = () => {
     }
   };
 
+  // ── Day button styles ──
+  const getDayStyle = (date) => {
+    if (!date) return { backgroundColor: "transparent", color: "#000" };
+    if (isPast(date))     return { backgroundColor: "#D4D3CE", color: "#A3A29C" }; // disabled
+    if (isSelected(date)) return { backgroundColor: "#000",    color: "white"   };
+    if (isToday(date))    return { backgroundColor: "white",   color: "#000"    };
+    return { backgroundColor: "transparent", color: "#000" };
+  };
+
+  const getDayClasses = (date) => {
+    if (!date) return "invisible cursor-default";
+    if (isPast(date)) return "cursor-not-allowed shadow-none line-through decoration-1";
+    return "cursor-pointer shadow-md hover:scale-110 hover:shadow-md";
+  };
+
   return (
     <div className="relative grid gap-5 overflow-hidden w-full max-w-[380px]" style={{ backgroundColor: "white" }}>
       <div ref={containerRef} className="date-picker__container flex" style={{ transform: "translateX(0%)" }}>
@@ -150,7 +195,15 @@ const CustomDatePicker = () => {
         >
           <div className="px-6 py-4 border-b" style={{ borderColor: "white" }}>
             <div className="flex justify-between items-center">
-              <button onClick={prevMonth} className="w-10 h-10 rounded-full flex items-center justify-center hover:scale-110 active:scale-95 cursor-pointer" style={{ backgroundColor: "#000", color: "white" }}>
+              <button
+                onClick={prevMonth}
+                disabled={!canGoPrev}
+                aria-label="Previous month"
+                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 ${
+                  canGoPrev ? "hover:scale-110 active:scale-95 cursor-pointer" : "cursor-not-allowed opacity-30"
+                }`}
+                style={{ backgroundColor: "#000", color: "white" }}
+              >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                 </svg>
@@ -158,7 +211,12 @@ const CustomDatePicker = () => {
               <h3 ref={monthRef} className="text-xl font-semibold">
                 {currentDate.toLocaleString("default", { month: "long" })} {currentDate.getFullYear()}
               </h3>
-              <button onClick={nextMonth} className="w-10 h-10 rounded-full flex items-center justify-center hover:scale-110 active:scale-95 cursor-pointer" style={{ backgroundColor: "#000", color: "white" }}>
+              <button
+                onClick={nextMonth}
+                aria-label="Next month"
+                className="w-10 h-10 rounded-full flex items-center justify-center hover:scale-110 active:scale-95 cursor-pointer"
+                style={{ backgroundColor: "#000", color: "white" }}
+              >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
@@ -174,22 +232,23 @@ const CustomDatePicker = () => {
 
           <div className="flex flex-col justify-between h-full">
             <div ref={daysGridRef} className="grid grid-cols-7 gap-1 p-4">
-              {days.map((date, index) => (
-                <button
-                  key={index}
-                  data-date={date?.getTime()}
-                  onClick={() => handleDateSelect(date)}
-                  disabled={!date}
-                  className={`relative aspect-square rounded-full text-sm font-medium transition-all duration-200 flex items-center justify-center shadow-md cursor-pointer
-                    ${!date ? "invisible cursor-default" : "hover:scale-110 hover:shadow-md"}`}
-                  style={{
-                    backgroundColor: date && isSelected(date) ? "#000" : date && isToday(date) ? "white" : "transparent",
-                    color:           date && isSelected(date) ? "white" : "#000",
-                  }}
-                >
-                  {date && date.getDate()}
-                </button>
-              ))}
+              {days.map((date, index) => {
+                const past = isPast(date);
+                return (
+                  <button
+                    key={index}
+                    data-date={date?.getTime()}
+                    onClick={() => handleDateSelect(date)}
+                    disabled={!date || past}
+                    aria-disabled={!date || past}
+                    title={past ? "This date has passed" : undefined}
+                    className={`relative aspect-square rounded-full text-sm font-medium transition-all duration-200 flex items-center justify-center ${getDayClasses(date)}`}
+                    style={getDayStyle(date)}
+                  >
+                    {date && date.getDate()}
+                  </button>
+                );
+              })}
             </div>
 
             {error && !isFormVisible && (

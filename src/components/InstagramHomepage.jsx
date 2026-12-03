@@ -23,6 +23,8 @@ const PlayIcon = () => (
 const InstagramHomepage = ({ posts = [] }) => {
   const items = posts.length > 0 ? posts : FALLBACK_POSTS;
 
+  console.log(console.log(posts.url));
+
   return (
     <div className="grid place-items-center h-full w-full bg-white overflow-hidden">
       <div className="max-width w-full">

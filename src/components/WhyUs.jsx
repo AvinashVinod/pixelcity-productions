@@ -24,7 +24,7 @@ const WhyUs = ({ description, imageUrl, imageAlt }) => {
                   <span className="hidden md:inline">about <span>memories.</span></span>
                 </LineRevealingEffect>
             </div>
-            <p className='secondary-heading w-full leading-[38px] mt-10 grid md:grid-cols-2 gap-10 lg:h-dvh'>
+            <div className='secondary-heading w-full leading-[38px] mt-10 grid md:grid-cols-2 gap-10 lg:h-dvh'>
               <div className="overflow-hidden h-[70vh] md:h-auto">
                         {/* Dynamic Main Image with Unsplash Fallback */}
                         <img 
@@ -33,7 +33,7 @@ const WhyUs = ({ description, imageUrl, imageAlt }) => {
                         />
                     </div>
               {description ?? "new At PixelCity Productions, we don't just film weddings—we tell stories. We capture the quiet whispers and the grandest celebrations, weaving them into a cinematic narrative that feels as vivid as the moment itself."}
-            </p>
+            </div>
         </div>
     </div>
   )

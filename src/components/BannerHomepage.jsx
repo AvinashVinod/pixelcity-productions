@@ -181,7 +181,7 @@ const BannerHomepage = ({
                   photographs.
                 </p>
                 <div className="link-revealing relative bottom-2.5 flex items-center gap-2.5 group uppercase">
-                  <a href="" className="text-box-trim relative cursor-pointer transition-colors">
+                  <a href="/films" className="text-box-trim relative cursor-pointer transition-colors">
                     View our films
                   </a>
                   <LinkRevealingEffect />
